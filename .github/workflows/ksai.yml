@@ -110,7 +110,6 @@ jobs:
           denied_paths: ${{ steps.settings.outputs.denied_paths }}
           control_plane_endpoint: https://ksai.kongcloud.io
           record_id: ${{ steps.record.outputs.record_id }}
-          opencode_version: 2.0.29
           anthropic_base_url: ${{ steps.credentials.outputs.model_origin || steps.credentials.outputs.model_gateway_url }}
           npm_token: ${{ secrets.npm_token }}
     name: Package stage
@@ -140,7 +139,6 @@ jobs:
       max_repeated_tool_calls: ${{ steps.settings.outputs.max_repeated_tool_calls }}
       denied_paths: ${{ steps.settings.outputs.denied_paths }}
       record_id: ${{ steps.record.outputs.record_id }}
-      opencode_version: 2.0.29
       model_gateway_url: ${{ steps.credentials.outputs.model_origin || steps.credentials.outputs.model_gateway_url }}
     steps:
       - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
@@ -156,18 +154,6 @@ jobs:
         uses: $/.github/actions/run-settings
         with:
           endpoint: https://ksai.kongcloud.io
-      - name: Refuse an OpenCode build v5 does not run
-        env:
-          OPENCODE_VERSION: 2.0.29
-        run: >
-          set -euo pipefail
-
-          case "${OPENCODE_VERSION}" in
-            2.*) ;;
-            *)
-              echo "::error::opencode_version ${OPENCODE_VERSION} is not an OpenCode 2 build. v5 runs only OpenCode 2."
-              exit 1 ;;
-          esac
       - name: Read this run's credentials
         id: credentials
         uses: $/.github/actions/run-credentials
@@ -274,7 +260,6 @@ jobs:
           denied_paths: ${{ needs.gate.outputs.denied_paths }}
           control_plane_endpoint: https://ksai.kongcloud.io
           record_id: ${{ needs.gate.outputs.record_id }}
-          opencode_version: ${{ needs.gate.outputs.opencode_version }}
           anthropic_base_url: ${{ needs.gate.outputs.model_gateway_url }}
           npm_token: ${{ secrets.npm_token }}
     name: Package stage
@@ -351,6 +336,5 @@ jobs:
           denied_paths: ${{ needs.gate.outputs.denied_paths }}
           control_plane_endpoint: https://ksai.kongcloud.io
           record_id: ${{ needs.gate.outputs.record_id }}
-          opencode_version: ${{ needs.gate.outputs.opencode_version }}
           anthropic_base_url: ${{ needs.gate.outputs.model_gateway_url }}
     name: Package stage

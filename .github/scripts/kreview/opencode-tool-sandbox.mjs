@@ -494,6 +494,23 @@ export function toolIsolationProbe(env) {
   };
 }
 
+export const SHELL_CALL_TIMEOUT = 'KSAI_SHELL_CALL_TIMEOUT_MS';
+export const SHELL_TIMED_OUT = 124;
+
+export function shellCallLimit(env = process.env) {
+  const limit = Number(env[SHELL_CALL_TIMEOUT]);
+  return Number.isSafeInteger(limit) && limit > 0 ? { timeout: limit, killSignal: /** @type {const} */ ('SIGKILL') } : {};
+}
+
+export function shellEnd(result, limit = {}) {
+  if (result.error?.code === 'ETIMEDOUT') {
+    return { code: SHELL_TIMED_OUT, said: `Command exceeded timeout of ${limit.timeout} ms and was stopped. Retry with a larger timeout if the command is expected to take longer.` };
+  }
+  if (result.error) return { code: 125, said: `tool sandbox failed: ${result.error.message}` };
+  if (result.signal) return { code: 128, said: `tool sandbox ended on ${result.signal}` };
+  return { code: result.status ?? 125, said: '' };
+}
+
 export function toolLauncherEnvironment(env = process.env) {
   const allowed = new Set(toolWrapperKeys(env));
   const go = goToolEnvironment(env);
