@@ -3,11 +3,11 @@ import { randomBytes } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { stripVTControlCharacters } from 'node:util';
 
 import { runMain } from '../lib/main.mjs';
 import { annotation } from '../lib/text.cjs';
 import { installOpencode } from './opencode-install.mjs';
+import { OPENCODE_V2_VERSION, reportedVersion } from './opencode-v2.mjs';
 import { prepareSandboxTools } from './sandbox-tools.mjs';
 
 const SCRIPTS = resolve(import.meta.dirname, '..');
@@ -276,7 +276,6 @@ export async function runGate(startBy, endBy, argv, {
   return expired ? 124 : code;
 }
 
-const reportedVersion = (text) => stripVTControlCharacters(String(text)).trim().replace(/^opencode v/, '');
 
 export async function installStageOpencode({ version, runnerTemp, run = runCommand, install = installOpencode, log = console.error }) {
   const toolBin = join(runnerTemp, 'ksai-opencode', 'bin');
@@ -333,7 +332,7 @@ export async function runStageTools({ env = process.env, prepare = prepareStageT
     throw error;
   });
   try {
-    const { version, toolBin } = await prepare({ version: String(env.OPENCODE_VERSION ?? ''), runnerTemp: env.RUNNER_TEMP, run });
+    const { version, toolBin } = await prepare({ version: OPENCODE_V2_VERSION, runnerTemp: env.RUNNER_TEMP, run });
     writeStageToolsResult(files.result, { ok: true, version, toolBin });
   } catch (error) {
     writeStageToolsResult(files.result, { ok: false, error: String(error.message).slice(0, 4000), ...(deadline ? { deadline } : {}) });

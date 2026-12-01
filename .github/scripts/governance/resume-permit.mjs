@@ -2,14 +2,14 @@
 import { rendererFor } from './anchors.mjs';
 import { canonical, digest } from './artifacts.mjs';
 import { MAX_CARRIED_TURNS } from './conversation.mjs';
-import { TOOL_PREFIX } from './release.mjs';
+import { toolStatic } from './release.mjs';
 import shipped from './trust.json' with { type: 'json' };
 import { certificateTrust, keyTrust, verifyStatement } from './render.mjs';
 
 export function planToolsDigest(plan) {
   const statics = new Map(plan.statics.map((one) => [one.id, one.body]));
   const tools = [...plan.tools].sort().map((name) => {
-    const body = statics.get(`${TOOL_PREFIX}${name}`);
+    const body = toolStatic(statics, name)?.body;
     if (body === undefined) throw new Error(`the plan governs the ${name} tool and carries no definition of it`);
     const tool = JSON.parse(body);
     if (tool.name !== name || !Array.isArray(tool.description_lines)) throw new Error(`the plan's ${name} tool is malformed`);

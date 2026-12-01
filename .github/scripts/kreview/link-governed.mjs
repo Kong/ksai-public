@@ -3,7 +3,8 @@ import { join } from 'node:path';
 
 import { deliveriesAt, rendererFor, trustedRootAt } from '../governance/anchors.mjs';
 import { digest, regularFile } from '../governance/artifacts.mjs';
-import { NOTES_ID, TOOL_PREFIX, governedNotes, governedReminder, governedTool, rendered, verifyRelease } from '../governance/release.mjs';
+import { NOTES_ID, TOOL_PREFIX, governedNotes, governedReminder, governedTool, rendered, toolStatic, verifyRelease } from '../governance/release.mjs';
+import { SHELL_CALL_TIMEOUT } from './opencode-tool-sandbox.mjs';
 import { certificateTrust, keyTrust, verifyRender } from '../governance/render.mjs';
 import { lockedOf } from './cp-prompts.mjs';
 
@@ -105,8 +106,10 @@ export function verifiedPlan(plan, { env, endpoint, pinned, governedDir, asked, 
   if (attested.version !== plan.prompt.catalog.version) throw new Error(`the lock is prompt release ${attested.version}, and the plan names ${plan.prompt.catalog.version}`);
   rendered(attested, receipt);
   const modules = modulesOf(plan, attested.version, lockedOf(lock, attested.version));
+  const statics = new Map(plan.statics.map((one) => [one.id, one.body]));
   const tools = Object.fromEntries(plan.tools.map((name) => {
-    const tool = governedTool(attested, name, bodyOf(plan, `${TOOL_PREFIX}${name}`), TOOL_PREFIX);
+    const { id } = toolStatic(statics, name) ?? { id: `${TOOL_PREFIX}${name}` };
+    const tool = governedTool(attested, name, bodyOf(plan, id), id);
     return [name, { description: tool.description, input_schema: tool.input_schema }];
   }));
   return {
@@ -157,7 +160,7 @@ export function layGovernedPlugin(dir, plan, verified, { workspace, link, asks, 
     carry_refusal: verified.carried ? join(link, LINK_ASKS.carry) : null,
   }));
   readOnly(join(dir, 'model.json'), JSON.stringify(plan.model));
-  readOnly(join(dir, 'shell.json'), JSON.stringify({ timeout_ms: plan.shell_timeout_ms }));
+  readOnly(join(dir, 'shell.json'), JSON.stringify({ timeout_ms: plan.shell_timeout_ms, stops: SHELL_CALL_TIMEOUT }));
   readOnly(join(dir, 'content.json'), JSON.stringify(plan.guard ? { ...content, required: plan.guard.required === true } : {}));
   return join(at, PLUGIN_ENTRY);
 }

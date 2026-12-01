@@ -5,11 +5,6 @@ inputs:
     description: Base URL of the control plane that serves this repository's run settings and dispatch records, with no
       trailing path
     required: true
-  opencode_version:
-    description: npm version of the OpenCode 2 engine this run installs, with no `v` prefix. The action accepts only
-      `@opencode/cli` 2.x releases. Pinned rather than latest, because that CLI cuts releases daily and an unpinned
-      reviewer is a different reviewer every run.
-    required: true
   kong_org_github_token:
     description: github token for the Kong org; checks out this action's trusted scripts from the ksai source repository
     required: true
@@ -126,22 +121,6 @@ runs:
       with:
         script: |
           core.exportVariable('KSAI_CP_ENDPOINT', process.env.ENDPOINT);
-    - name: Validate the OpenCode runtime
-      id: runtime
-      shell: bash
-      working-directory: ${{ runner.temp }}
-      env:
-        OPENCODE_VERSION: ${{ inputs.opencode_version }}
-      run: >
-        set -euo pipefail
-
-        case "${OPENCODE_VERSION}" in
-          2.*) ;;
-          *)
-            echo "::error::opencode_version ${OPENCODE_VERSION} is not supported. Pin a 2.x release."
-            exit 1
-            ;;
-        esac
     - name: Resolve runtime ref
       id: runtime_ref
       shell: bash
@@ -202,7 +181,6 @@ runs:
       if: ${{ steps.staged_scripts.outcome == 'success' && github.job != 'run_harness' }}
       shell: bash
       env:
-        OPENCODE_VERSION: ${{ inputs.opencode_version }}
         SCRIPTS: ${{ runner.temp }}/ksai-scripts
       run: node "${SCRIPTS}/kreview/stage-tools.mjs" start
     - name: Validate anthropic_base_url
@@ -368,7 +346,6 @@ runs:
         OPENCODE_ALLOWED: ${{ steps.build_run.outputs.allowed_tools }}
         OPENCODE_DISALLOWED: ${{ steps.build_run.outputs.disallowed_tools }}
         PROMPT_FILE: ${{ steps.build_run.outputs.file }}
-        OPENCODE_VERSION: ${{ inputs.opencode_version }}
         SCRIPTS: ${{ runner.temp }}/ksai-scripts
       run: |
         node "${SCRIPTS}/ksai/deadline-command.mjs" -- node "${SCRIPTS}/kreview/governed-request.mjs" flow || { code=$?; echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"; }
@@ -378,7 +355,6 @@ runs:
       shell: bash
       env:
         KSAI_STEP_DEADLINE_AT: ${{ steps.deadlines.outputs.setup_deadline_at }}
-        OPENCODE_VERSION: ${{ inputs.opencode_version }}
         SCRIPTS: ${{ runner.temp }}/ksai-scripts
       run: node "${SCRIPTS}/ksai/deadline-command.mjs" -- node "${SCRIPTS}/kreview/stage-tools.mjs" wait || { code=$?; echo "exit_code=$code" >> "$GITHUB_OUTPUT"; exit "$code"; }
     - name: Compute model cost-attribution headers

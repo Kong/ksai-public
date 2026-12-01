@@ -717,7 +717,7 @@ async function installWorker(task, context) {
     await rm(sandboxDirectory, { recursive: true, force: true });
   }
   const version = (await run([installed.binary, '--version'])).trim().replace(/^opencode v/, '');
-  if (version !== '2.0.29') throw refused();
+  if (version !== '2.4.3') throw refused();
   check();
   const driver = await import('./opencode-v2-driver.mjs');
   if (driver.clientProblem()) throw refused();

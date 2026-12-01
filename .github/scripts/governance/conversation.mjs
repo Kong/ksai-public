@@ -407,13 +407,50 @@ function withoutCacheBoundary(messages) {
 
 const blank = (block) => block?.type === 'text' && typeof block.text === 'string' && block.text.trim() === '';
 
+const unsigned = (block) => block?.type === 'thinking' && (block.signature === undefined || block.signature === '');
+
+const THOUGHT_KEYS = new Set(['type', 'thinking', 'signature']);
+
+const blankThought = (block) =>
+  unsigned(block) && typeof block.thinking === 'string' && block.thinking.trim() === '' && Object.keys(block).every((key) => THOUGHT_KEYS.has(key));
+
 function asReplayed(message) {
   if (message?.role !== 'assistant' || !Array.isArray(message.content)) return message;
-  return { ...message, content: message.content.filter((block) => !blank(block)).map((block) => {
+  return { ...message, content: message.content.filter((block) => !blank(block) && !blankThought(block)).map((block) => {
     if (block?.type !== 'thinking' || block.signature !== '') return block;
     const { signature, ...rest } = block;
     return rest;
   }) };
+}
+
+const silent = (message) => message?.role === 'assistant' && Array.isArray(message.content) && message.content.length === 0;
+
+const held = (said) => ({ said, less: null });
+
+function turnOf(message) {
+  const said = canonical(message);
+  if (message?.role !== 'assistant' || !Array.isArray(message.content) || !message.content.some(unsigned)) return held(said);
+  const content = message.content.filter((block) => !unsigned(block));
+  return { said, less: content.length ? canonical({ ...message, content }) : '' };
+}
+
+function replayedOn(history, normalized) {
+  const kept = [];
+  let at = 0;
+  let left = false;
+  for (const turn of history) {
+    const next = at < normalized.length ? canonical(normalized[at]) : null;
+    if (next === turn.said) kept.push(turn);
+    else if (turn.less && next === turn.less) {
+      kept.push(held(turn.less));
+      left = true;
+    } else if (turn.less === '') {
+      left = true;
+      continue;
+    } else return null;
+    at += 1;
+  }
+  return { kept, at, left };
 }
 
 function toolOutput(value) {
@@ -520,8 +557,9 @@ function carriedHistory(normalized, carried, opening, used) {
 
 export function conversation(prompt, model, tools, limit = null, carried = null) {
   const opening = canonical({ role: 'user', content: [{ type: 'text', text: prompt }] });
-  let history = [opening];
+  let history = [held(opening)];
   let answered = history;
+  let leavesOut = false;
   let awaiting = false;
   let asked = 0;
   let terminal = false;
@@ -540,23 +578,24 @@ export function conversation(prompt, model, tools, limit = null, carried = null)
       }
       if (awaiting) throw new Error('requests overlapped');
       if (!Array.isArray(messages) || messages.length > MAX_MESSAGES) throw new Error('the request changed the message history');
-      const normalized = reminded(withoutCacheBoundary(messages), limit, taken).map((message) => asReplayed(message));
+      const normalized = reminded(withoutCacheBoundary(messages), limit, taken).map((message) => asReplayed(message)).filter((message) => !silent(message));
       if (carrying) {
-        history = carriedHistory(normalized, carrying, opening, used);
+        history = carriedHistory(normalized, carrying, opening, used).map((said) => held(said));
         answered = history;
         carrying = null;
       }
-      if (normalized.length < history.length || history.some((kept, index) => canonical(normalized[index]) !== kept)) {
-        throw new Error('the request changed the message history');
-      }
-      if (pending.length) resultIDs(normalized, history.length, pending);
+      const replayed = replayedOn(history, normalized);
+      if (!replayed) throw new Error('the request changed the message history');
+      const { kept, at } = replayed;
+      if (pending.length) resultIDs(normalized, at, pending);
       else if (outputLimited) {
-        if (normalized.length !== history.length + 1 || canonical(normalized.at(-1)) !== OUTPUT_LIMIT_TURN) {
+        if (normalized.length !== at + 1 || canonical(normalized.at(-1)) !== OUTPUT_LIMIT_TURN) {
           throw new Error('the request did not add the exact output token limit continuation');
         }
-      } else if (normalized.length !== history.length) throw new Error('the request added a turn the model did not take');
+      } else if (normalized.length !== at) throw new Error('the request added a turn the model did not take');
       answered = history;
-      history = normalized.map((message, index) => history[index] ?? canonical(message));
+      leavesOut ||= replayed.left;
+      history = [...kept, ...normalized.slice(at).map((message) => held(canonical(message)))];
       awaiting = true;
       asked += 1;
       return Boolean(limit) && taken + 1 === limit.steps;
@@ -576,7 +615,10 @@ export function conversation(prompt, model, tools, limit = null, carried = null)
       if (reply.toolUseIDs.some((id) => used.has(id))) throw new Error('the model replayed a tool_use id');
       if (history.length + 1 > MAX_MESSAGES) throw new Error('the message history is too long');
       for (const id of reply.toolUseIDs) used.add(id);
-      history = [...history, canonical(asReplayed(reply.assistant))];
+      const answer = asReplayed(reply.assistant);
+      const turn = turnOf(answer);
+      const last = silent(answer) ? null : !leavesOut || turn.less === null ? turn : turn.less ? held(turn.less) : null;
+      if (last) history = [...history, last];
       taken += 1;
       awaiting = false;
       outputLimited = reply.stop === 'max_tokens';
@@ -584,7 +626,7 @@ export function conversation(prompt, model, tools, limit = null, carried = null)
       terminal = reply.terminal;
       pending = [...reply.toolUseIDs];
       if (terminal) {
-        settled = { history: historyDigest(history), turns: history.length };
+        settled = last ? { history: historyDigest(history.map((one) => one.said)), turns: history.length } : null;
         history = [];
         answered = [];
         used.clear();
