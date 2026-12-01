@@ -168,7 +168,7 @@ export async function installProfileOpencode({
     }
   };
   check();
-  const version = '2.0.29';
+  const version = '2.4.3';
   const name = packageFor({ platform, arch, glibc, cpuinfo, major: 2 });
   if (!name) throw new Error('the immutable OpenCode profile does not support this runner');
   const descriptor = artifacts?.[name];

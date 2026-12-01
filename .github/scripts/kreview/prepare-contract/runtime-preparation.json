@@ -3,31 +3,31 @@
   "runner": "linux-glibc-v1",
   "opencode": {
     "operation": "npm-linux-glibc-v1",
-    "version": "2.0.29",
+    "version": "2.4.3",
     "artifacts": {
       "@opencode/cli-linux-x64": {
-        "integrity": "sha512-pdG/T4uBxSC3hjUTOrTlx2pXlZl2VqABlb0AgDlZ8VO/q1pUUOYvooWmN5VeSi+EP8cKGVUsj0GUmMDeB2ympA==",
-        "bytes": 98038683
+        "integrity": "sha512-omqmwxOaacxdw7hsHRZ2d7MX6ivX0iUUBX3WxUIrCXwcliFW9xcnkj86Mn+Cd4PMnc1ACqMKDcOJKjVEIO8NaA==",
+        "bytes": 129808065
       },
       "@opencode/cli-linux-x64-baseline": {
-        "integrity": "sha512-YvDKgdRVZzBoedL22zNQyOrI38n9bElwdCNqYiZ1CLfE7CS6Ni4TulGi3RZgZe+KwJfhoiEjwNuZ0E55raFqGA==",
-        "bytes": 98038640
+        "integrity": "sha512-iNfRrRPxHkOIITJkzM9zK3bvp0UtGVWKT45isOKAZdRN4ebNWKv6p68R/MyxfOguHQ+Vgq59VmuA2+EA4sp8LA==",
+        "bytes": 129808108
       },
       "@opencode/cli-linux-arm64": {
-        "integrity": "sha512-EsCnvp5lMJNem0YoQJM9PkXY0KrkiugL55M9J2JlImQzKdQnZ4CKutrPAXOnsa889qHhY5tjRpAnD/ZYFzhkRA==",
-        "bytes": 96807431
+        "integrity": "sha512-oDzDRdet9y+pKrhpKpbLxBgijo21QmnrXyj5FpkZYCrnCa/vU1Jq9dVDJDpX1iggM4vn0TRbwUvE4CzlxwgcgA==",
+        "bytes": 127961794
       }
     }
   },
   "client": {
-    "manifest_sha256": "sha256:dc8249e7fd81224b6e44626dafcb6f0df0226dea53eccdcda53fe5ead436fc3b",
-    "lock_sha256": "sha256:8297e99afcc6712f3fdb0277eb94b7194dc2e7811c2ba638c40febdbafb8bfad"
+    "manifest_sha256": "sha256:24f2c6b6007881498282a7a1f2b8563d90c3a22e3aef8b4e1fa12966e32014f1",
+    "lock_sha256": "sha256:700e7951a3b57ec8ea75d058bb7f6db4bbc696f014a0c6eb3af8ccb67ee46c67"
   },
   "sandbox": "pinned-search-userns-v1",
   "github_root": "gh-attestation-github-v1",
   "components": {
-    "opencode_installer": "sha256:de51f97d88c8c15772113c6dfd1474c3648991d2894716df2fc3c5a872361539",
-    "preparation_executor": "sha256:0be0e5cf93915e4bf2c2e3a37d418037fa949e8b7a6e2f63d4096e063e9affef",
+    "opencode_installer": "sha256:28d5234b4c0747fdb67d67c0aae9a79e3ab7e4ed91e0631c8b53f375a3de4092",
+    "preparation_executor": "sha256:eb88aee6668415c1ed87bc2a171f67a395856913161c435f7000f2e4a8b6fc09",
     "sandbox_runtime": "sha256:b5a2b32c61b8e1ce8599a6ab79f9093733db65acbdbef590dc2efccca8489322",
     "sandbox_tools": "sha256:416dc227293614d26f5cc98da1c28fd355b0d123217513be796f44e400ba3253",
     "sandbox_installer": "sha256:f59443a05a42c6c499262e18bc330ef4d2e3201f68761136f4fe7f223458543d",
