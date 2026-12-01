@@ -35,7 +35,7 @@
       "required": ["operation", "version", "artifacts"],
       "properties": {
         "operation": { "const": "npm-linux-glibc-v1" },
-        "version": { "const": "2.0.29" },
+        "version": { "const": "2.4.3" },
         "artifacts": {
           "type": "object",
           "additionalProperties": false,

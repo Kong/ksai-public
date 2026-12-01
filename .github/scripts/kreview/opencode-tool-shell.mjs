@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 
-import { isolatedToolCommand, toolLauncherEnvironment, toolShell } from './opencode-tool-sandbox.mjs';
+import { isolatedToolCommand, shellCallLimit, shellEnd, toolLauncherEnvironment, toolShell } from './opencode-tool-sandbox.mjs';
 
 let isolated;
 try {
@@ -10,16 +10,11 @@ try {
   console.error(`tool sandbox refused to start: ${error.message}`);
   process.exit(125);
 }
-const result = spawnSync(isolated.command, isolated.args, {
+const limit = shellCallLimit(process.env);
+const ended = shellEnd(spawnSync(isolated.command, isolated.args, {
   env: toolLauncherEnvironment(process.env),
   stdio: 'inherit',
-});
-if (result.error) {
-  console.error(`tool sandbox failed: ${result.error.message}`);
-  process.exit(125);
-}
-if (result.signal) {
-  console.error(`tool sandbox ended on ${result.signal}`);
-  process.exit(128);
-}
-process.exit(result.status ?? 125);
+  ...limit,
+}), limit);
+if (ended.said) console.error(ended.said);
+process.exit(ended.code);

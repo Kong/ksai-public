@@ -2,7 +2,6 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
-import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 
@@ -41,23 +40,23 @@ export function modelRef(model, variant = '') {
 export function expectedPlugins(config) {
   const plugins = Array.isArray(config?.plugins) ? config.plugins : [];
   return {
-    files: plugins.filter((one) => one && typeof one === 'object' && typeof one.package === 'string').map((one) => join(one.package, 'index.mjs')),
+    paths: plugins.filter((one) => one && typeof one === 'object' && typeof one.package === 'string').map((one) => one.package),
     removed: plugins.filter((one) => typeof one === 'string' && one.startsWith('-')).map((one) => one.slice(1)),
   };
 }
 
 export function inventoryProblem(listed, expected) {
   const plugins = Array.isArray(listed) ? listed : [];
-  for (const file of expected.files) {
-    const found = plugins.find((one) => one?.source?.path === file);
-    if (!found) return `plugin at ${file} was not loaded (${plugins.length} plugins listed), OpenCode skips a plugin it cannot load without saying so`;
-    if (found.state?.status !== 'active') return `the plugin at ${file} is ${found.state?.status ?? 'in no state'}: ${[...String(found.state?.error?.message ?? found.state?.error ?? '')].slice(0, 300).join('')}`;
+  for (const path of expected.paths) {
+    const found = plugins.find((one) => one?.source?.path === path);
+    if (!found) return `plugin at ${path} was not loaded (${plugins.length} plugins listed), OpenCode skips a plugin it cannot load without saying so`;
+    if (found.state?.status !== 'active') return `the plugin at ${path} is ${found.state?.status ?? 'in no state'}: ${[...String(found.state?.error?.message ?? found.state?.error ?? '')].slice(0, 300).join('')}`;
   }
   for (const id of expected.removed) {
     if (plugins.some((one) => one?.id === id)) return `the built-in plugin ${id} is still loaded although the config removes it`;
   }
   const stranger = plugins.find((one) => ['local', 'package'].includes(one?.source?.type) && one?.state?.status !== 'disabled' &&
-    !expected.files.includes(one?.source?.path));
+    !expected.paths.includes(one?.source?.path));
   if (stranger) return `plugin ${[...String(stranger.id ?? stranger.source?.target ?? stranger.source?.path)].slice(0, 200).join('')} is loaded but ksai did not name it`;
   return '';
 }
@@ -69,14 +68,14 @@ const sleep = (ms) =>
     setTimeout(done, ms);
   });
 
-const settledIn = (plugins, files) => plugins.length > 0 && files.every((file) => SETTLED.has(plugins.find((one) => one?.source?.path === file)?.state?.status));
+const settledIn = (plugins, paths) => plugins.length > 0 && paths.every((path) => SETTLED.has(plugins.find((one) => one?.source?.path === path)?.state?.status));
 
 export async function settledInventory(list, expected, { timeoutMs = 30_000, everyMs = 200, now = Date.now, pause = sleep } = {}) {
   const deadline = now() + timeoutMs;
   for (;;) {
     const listed = await list();
     const plugins = Array.isArray(listed?.data) ? listed.data : [];
-    if (settledIn(plugins, expected.files) || now() >= deadline) return plugins;
+    if (settledIn(plugins, expected.paths) || now() >= deadline) return plugins;
     await pause(everyMs);
   }
 }

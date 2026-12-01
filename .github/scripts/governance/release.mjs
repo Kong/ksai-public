@@ -10,6 +10,16 @@ export { compareVersions, versionParts };
 const LOCK_SUBJECT = /^ksai-cp-prompts-(v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\.lock\.json$/;
 const TOOL_NAME = /^[a-z][a-z0-9_-]{0,63}$/;
 export const TOOL_PREFIX = 'static.runtime.opencode2-tool-';
+export const TOOL_FAMILY = 'opencode2.4';
+export const TOOL_FAMILY_CAPABILITY = `ksai-tool-family-${TOOL_FAMILY}`;
+
+export const toolIDs = (name) => [`static.runtime.${TOOL_FAMILY}-tool-${name}`, `${TOOL_PREFIX}${name}`];
+
+export function toolStatic(statics, name) {
+  const id = toolIDs(name).find((one) => statics.has(one));
+  return id === undefined ? null : { id, body: statics.get(id) };
+}
+
 const REMINDER_ID = 'static.runtime.opencode-max-steps';
 export const NOTES_ID = 'static.runtime.ksai-link-notes';
 export const STATUS_TOOL = 'status';
@@ -70,9 +80,9 @@ export function rendered(release, receipt) {
   return entry;
 }
 
-export function governedTool(release, name, body, prefix) {
+export function governedTool(release, name, body, id) {
   if (!TOOL_NAME.test(name)) throw new Error(`${name} is not a tool name`);
-  const entry = release.entries.find((one) => one.id === prefix + name);
+  const entry = toolIDs(name).includes(id) ? release.entries.find((one) => one.id === id) : undefined;
   if (!entry || entry.dynamic || !sameDigest(entry.body_digest, digest(body))) {
     throw new Error(`the ${name} tool is not the one the attested release governs`);
   }

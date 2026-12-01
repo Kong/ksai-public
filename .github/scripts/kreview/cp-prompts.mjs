@@ -2,11 +2,11 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { toolIDs } from '../governance/release.mjs';
 import controlPlane from '../lib/control-plane.cjs';
 
 const { mask, reachedFor, unanswered } = controlPlane;
 
-export const TOOL_PREFIX = 'static.runtime.opencode2-tool-';
 export const REMINDER_ID = 'static.runtime.opencode-max-steps';
 const CLASSIFICATION = Object.freeze({ internal: 'internal', public: 'public' });
 import { counted, plural } from '../lib/text.cjs';
@@ -219,7 +219,7 @@ export async function renderThroughControlPlane({
     return covering(staticOf(await answer.json(), version, lockDigest, locked), locked, version);
   });
   const governed = tools.map((name) => {
-    const tool = files.find((file) => file.id === TOOL_PREFIX + name);
+    const tool = toolIDs(name).map((id) => files.find((file) => file.id === id)).find(Boolean);
     if (!tool) throw new Error(`prompt release ${version} governs no ${name} tool`);
     return [name, tool.body];
   });

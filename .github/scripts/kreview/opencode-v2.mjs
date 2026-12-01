@@ -15,7 +15,7 @@ import {
   totals,
 } from './opencode.mjs';
 
-export const OPENCODE_V2_VERSION = '2.0.29';
+export const OPENCODE_V2_VERSION = '2.4.3';
 
 const ESCAPE = '\u001B';
 const STYLE = /\[[0-9;]*m/g;

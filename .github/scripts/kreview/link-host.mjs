@@ -10,7 +10,7 @@ import shipped from '../governance/trust.json' with { type: 'json' };
 import { digest } from '../governance/artifacts.mjs';
 import { MAX_CARRIED_TURNS } from '../governance/conversation.mjs';
 import { linkTrust, verifyLinkCertificate } from '../governance/link-certificate.mjs';
-import { STATUS_TOOL, TOOL_PREFIX } from '../governance/release.mjs';
+import { STATUS_TOOL, TOOL_FAMILY_CAPABILITY, toolStatic } from '../governance/release.mjs';
 import { bare, planToolsDigest, resumeTrust, verifyResumePermit } from '../governance/resume-permit.mjs';
 import { forgetDeliveries } from './channel-hook.mjs';
 import controlPlane from '../lib/control-plane.cjs';
@@ -382,7 +382,7 @@ const rendering = (request) => {
   return { request, promptId: String(parsedRequest.prompt_id ?? ''), sink: String(parsedRequest.sink ?? '') };
 };
 
-const CAPABILITIES = `;ksai-stage-correction-v1;${GUARD_CHECK.capability};ksai-render-schema-digest-v1;ksai-progress-waiting-v1;${USAGE_CALLS_CAPABILITY};${GOVERNED_CAPABILITY}`;
+const CAPABILITIES = `;ksai-stage-correction-v1;${GUARD_CHECK.capability};ksai-render-schema-digest-v1;ksai-progress-waiting-v1;${USAGE_CALLS_CAPABILITY};${GOVERNED_CAPABILITY};${TOOL_FAMILY_CAPABILITY}`;
 const GUARD_BOUNDS = Object.freeze({ requestMost: GUARD_CHECK.bytesMost + (1 << 20), answerMost: GUARD_CHECK.answerMost });
 
 export function capableRunner(runner) {
@@ -461,7 +461,7 @@ export function layGoverned(root, session, plan, { plugin = '', promptId = '', c
   writeFileSync(join(dir, ARTIFACTS.prompt), plan.prompt.text, { mode: 0o600 });
   if (carried) writeFileSync(join(dir, ARTIFACTS.original), plan.resume.original.text, { mode: 0o600 });
   for (const name of plan.tools) {
-    const body = statics.get(`${TOOL_PREFIX}${name}`);
+    const body = toolStatic(statics, name)?.body;
     if (body === undefined) throw new Error(`the plan governs the ${name} tool and carries no definition of it`);
     writeFileSync(join(dir, ARTIFACTS.tools, `${name}.json`), body, { mode: 0o600 });
   }
