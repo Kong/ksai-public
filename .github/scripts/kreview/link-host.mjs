@@ -526,8 +526,15 @@ export async function closedThenDrained(held, exit, drain) {
 
 export function sessionEnd({ exit, killed, refused = '', unaccounted = '' }) {
   if (refused) return { exit: 1, conclusion: 'failed', resume_error: refused };
-  if (unaccounted) return { exit: Math.max(1, Math.min(255, exit)), conclusion: killed ? 'killed' : 'failed' };
+  const said = clipped(String(unaccounted).replaceAll('\0', ''), 500);
+  if (said) return { exit: Math.max(1, Math.min(255, exit)), conclusion: killed ? 'killed' : 'failed', usage_error: said };
   return { exit: Math.min(255, Math.max(0, exit)), conclusion: conclusionOf(exit, killed) };
+}
+
+export function runEnd(received, { interrupted = false, unaccounted = '' } = {}) {
+  const ended = interrupted ? { ...received, conclusion: 'failure', outputs: [...received.outputs, { name: 'error', value: 'the original bounded review deadline stopped this stage' }] } : received;
+  const told = !unaccounted || ended.outputs.some((one) => String(one.value ?? '').includes(unaccounted));
+  return { ended, done: told ? ended : { ...ended, outputs: [...ended.outputs, { name: 'warning', value: unaccounted }] } };
 }
 
 export function refusedResumeIn(dir) {
@@ -1332,14 +1339,7 @@ async function linkHost(env, root, { launch, mintFor, startProvider, startTeleme
   if (reviewTimer !== null) clearTimeout(reviewTimer);
   let end = null;
   const endOf = () => {
-    if (end !== null) return end;
-    const ended = reviewInterrupted ? { ...received, conclusion: 'failure', outputs: [...received.outputs, { name: 'error', value: 'the original bounded review deadline stopped this stage' }] } : received;
-    const counted = usage?.ending();
-    const settledOk = ended.conclusion === 'success' || ended.conclusion === 'stopped';
-    const done = !counted?.error ? ended : settledOk
-      ? { ...ended, conclusion: 'failure', outputs: [...ended.outputs, { name: 'error', value: counted.error }] }
-      : { ...ended, outputs: [...ended.outputs, { name: 'warning', value: counted.error }] };
-    end = { ended, done };
+    if (end === null) end = runEnd(received, { interrupted: reviewInterrupted, unaccounted: usage?.ending().error });
     return end;
   };
   let kept = null;
